@@ -293,3 +293,49 @@ def compute_pairwise_davies_bouldin (C,l,k,p,q):
 
 #------------------------------------------------------------#
 
+# silhoutte index 
+
+def s_intra(C: list[np.ndarray], i_cluster: int, i_point: int):
+    a = C[i_cluster][i_point:i_point+1]
+    cluster_points = C[i_cluster]
+    sum_distances = distance.cdist(a, cluster_points, metric='euclidean').sum()
+    return sum_distances / (len(C[i_cluster]) - 1)
+
+
+def s_inter(C: list[np.ndarray], i_cluster: int, i_point: int):
+    a = C[i_cluster][i_point:i_point+1]
+    min_dis = float('inf')
+    for i in range(len(C)):
+        if i == i_cluster:
+            continue
+
+        cluster_points = C[i]
+        sum_distances = distance.cdist(a, cluster_points, metric='euclidean').sum()
+        res = sum_distances / len(C[i])
+        if res < min_dis:
+            min_dis = res
+    return min_dis
+
+
+def silhouette_index(C: list[np.ndarray]) -> float:
+    if len(C) <= 1:
+        return 0
+
+    overall_silh = 0
+    cluster_silh = 0
+    clusters_silhs = []
+    count = 0
+    for i_cluster in range(len(C)):
+        count += len(C[i_cluster])
+        for i_point in range(len(C[i_cluster])):
+            s_inter_ = s_inter(C, i_cluster, i_point)
+            s_intra_ = s_intra(C, i_cluster, i_point)
+            silh = (s_inter_ - s_intra_) / max(s_inter_, s_intra_)
+            cluster_silh += silh
+            overall_silh += silh
+
+        cluster_silh = cluster_silh / len(C[i_cluster])
+        clusters_silhs.append(cluster_silh)
+        cluster_silh = 0
+
+    return overall_silh / count, cluster_silh
